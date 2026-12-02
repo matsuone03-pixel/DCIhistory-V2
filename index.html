@@ -64,6 +64,28 @@ main{max-width:1080px;margin:0 auto;padding:56px 24px 90px}
 .m-btn{display:inline-block;margin-top:26px;border:1px solid var(--gold);color:var(--gold);text-decoration:none;font-weight:700;font-size:.8rem;letter-spacing:2px;text-transform:uppercase;padding:11px 24px;border-radius:999px}
 .m-btn:hover{background:var(--gold);color:#000}
 footer{border-top:1px solid var(--line);padding:26px 24px;text-align:center;color:var(--mut);font-size:.78rem}
+.bar{position:sticky;top:74px;z-index:40;background:rgba(7,7,9,.94);backdrop-filter:blur(14px);padding:12px 0 10px}
+.bar .search{margin:0 auto 12px}
+.yrow{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 8px;scrollbar-width:none}
+.yrow::-webkit-scrollbar{display:none}
+.chip{flex:0 0 auto;border:1px solid var(--line);background:rgba(0,0,0,.35);color:var(--mut);border-radius:999px;padding:6px 14px;font-size:.78rem;font-weight:700;letter-spacing:1px;cursor:pointer;font-family:var(--fb)}
+.chip:hover{border-color:var(--line2);color:var(--tx)}
+.chip.on{background:var(--gold);border-color:var(--gold);color:#000}
+.frow{display:flex;gap:8px;flex-wrap:wrap}
+.count{color:var(--mut);font-size:.8rem;letter-spacing:1px;margin:16px 0 2px}
+.empty{color:var(--mut);text-align:center;padding:44px 0;font-size:.95rem}
+.gy{scroll-margin-top:210px}
+.node .yb{cursor:pointer}
+.full{display:inline-block;margin-top:12px;border:1px solid var(--line2);color:var(--tx);border-radius:999px;padding:7px 16px;font-size:.7rem;font-weight:700;letter-spacing:2px;cursor:pointer}
+.full:hover{border-color:var(--gold);color:var(--gold)}
+.m-hist-t{font-size:.68rem;letter-spacing:3px;color:var(--mut);margin-top:26px;text-transform:uppercase}
+.hist{margin-top:10px;text-align:left;max-height:220px;overflow-y:auto;border:1px solid var(--line);border-radius:10px}
+.hrow{display:flex;justify-content:space-between;gap:10px;padding:9px 14px;border-bottom:1px solid var(--line);cursor:pointer;font-size:.88rem}
+.hrow:last-child{border-bottom:none}
+.hrow:hover{background:rgba(255,255,255,.05)}
+.hrow.cur{background:rgba(212,175,55,.1);color:var(--gold)}
+.hrow .hr{color:var(--mut);font-size:.78rem;letter-spacing:1px}
+.hrow.cur .hr{color:var(--gold)}
 @media (max-width:720px){
   .tree::before{left:14px}
   .node .yb{left:14px;transform:none}
@@ -94,7 +116,18 @@ footer{border-top:1px solid var(--line);padding:26px 24px;text-align:center;colo
     <div class="tree" id="treeRoot"></div>
   </section>
   <section id="viewDb" style="display:none">
-    <input class="search" id="dbSearch" type="text" placeholder="Search History (e.g. 2003, Cavies)...">
+    <div class="bar">
+      <input class="search" id="dbSearch" type="text" placeholder="Search History (e.g. 2003, Cavies)...">
+      <div class="yrow" id="yChips"></div>
+      <div class="frow" id="fChips">
+        <div class="chip on" data-f="all">All</div>
+        <div class="chip" data-f="champ">Champions</div>
+        <div class="chip" data-f="top3">Top 3</div>
+        <div class="chip" data-f="top6">Top 6</div>
+        <div class="chip" data-f="s98">98.000+</div>
+      </div>
+    </div>
+    <div class="count" id="dbCount"></div>
     <div id="dbRoot"></div>
   </section>
 </main>
@@ -108,6 +141,8 @@ footer{border-top:1px solid var(--line);padding:26px 24px;text-align:center;colo
     <div class="m-score" id="mScore"></div>
     <p class="m-show" id="mShow"></p>
     <p class="m-desc" id="mDesc"></p>
+    <div class="m-hist-t" id="mHistT">Corps History</div>
+    <div class="hist" id="mHist"></div>
     <a class="m-btn" id="mLink" href="#" target="_blank" rel="noopener">Watch on YouTube</a>
   </div>
 </div>
@@ -436,7 +471,7 @@ function renderTree(){
          <div class="cs">&ldquo;${esc(d.s)}&rdquo;</div>
          <div class="cp">${d.sc}</div>
        </div>`).join('');
-    node.innerHTML = `<div class="yb">${y}</div><div class="slot">${winners.length > 1 ? `<div class="tie">${cards}</div>` : cards}</div>`;
+    node.innerHTML = `<div class="yb" data-jump="${y}">${y}</div><div class="slot">${winners.length > 1 ? `<div class="tie">${cards}</div>` : cards}<div class="full" data-jump="${y}">Full Top 12 &rarr;</div></div>`;
     root.appendChild(node);
   });
 }
@@ -447,7 +482,7 @@ function renderDb(list){
   const years = [...new Set(list.map(d => d.y))].sort((a,b) => b - a);
   years.forEach(y => {
     const h = document.createElement('div');
-    h.className = 'gy'; h.textContent = y;
+    h.className = 'gy'; h.textContent = y; h.id = 'yr-' + y;
     root.appendChild(h);
     const grid = document.createElement('div');
     grid.className = 'grid';
@@ -476,6 +511,10 @@ function openModal(d){
   const desc = document.getElementById('mDesc');
   desc.textContent = d.d || ''; desc.style.display = d.d ? 'block' : 'none';
   document.getElementById('modalBox').style.setProperty('--ac', colorOf(d.c));
+  const hist = db.filter(x => x.c === d.c).sort((a,b) => b.y - a.y);
+  document.getElementById('mHistT').textContent = d.c + ' — Finals History (' + hist.length + ')';
+  document.getElementById('mHist').innerHTML = hist.map(x =>
+    `<div class="hrow ${x.y === d.y ? 'cur' : ''}" data-y="${x.y}" data-c="${esc(x.c)}"><span>${x.y}</span><span class="hr">${x.r === 1 ? 'CHAMPION' : 'RANK ' + x.r}</span><span>${x.sc}</span></div>`).join('');
   const q = encodeURIComponent(`DCI ${d.y} ${d.c} ${d.s} full show`);
   document.getElementById('mLink').href = `https://www.youtube.com/results?search_query=${q}`;
   overlay.classList.add('open');
@@ -484,18 +523,66 @@ function closeModal(){ overlay.classList.remove('open'); }
 document.getElementById('modalClose').addEventListener('click', closeModal);
 overlay.addEventListener('click', e => { if (e.target === overlay) closeModal(); });
 document.addEventListener('click', e => {
+  const jump = e.target.closest('[data-jump]');
+  if (jump){ jumpToYear(jump.getAttribute('data-jump')); return; }
   const card = e.target.closest('[data-y][data-c]');
   if (!card) return;
   const d = db.find(x => x.y == card.getAttribute('data-y') && x.c === card.getAttribute('data-c'));
   if (d) openModal(d);
 });
+let dbFilter = 'all';
+let dbQuery = '';
+function passFilter(d){
+  if (dbFilter === 'champ') return d.r === 1;
+  if (dbFilter === 'top3') return d.r <= 3;
+  if (dbFilter === 'top6') return d.r <= 6;
+  if (dbFilter === 's98') return parseFloat(d.sc) >= 98;
+  return true;
+}
+function applyDb(){
+  const t = dbQuery;
+  const list = db.filter(d => passFilter(d) && (d.c.toLowerCase().includes(t) || d.s.toLowerCase().includes(t) || String(d.y).includes(t)));
+  renderDb(list);
+  document.getElementById('dbCount').textContent = list.length + ' RESULTS';
+  if (!list.length){
+    const e = document.createElement('div');
+    e.className = 'empty'; e.textContent = 'No results found.';
+    document.getElementById('dbRoot').appendChild(e);
+  }
+}
 document.getElementById('dbSearch').addEventListener('input', e => {
-  const t = e.target.value.toLowerCase();
-  renderDb(db.filter(d => d.c.toLowerCase().includes(t) || d.s.toLowerCase().includes(t) || String(d.y).includes(t)));
+  dbQuery = e.target.value.toLowerCase();
+  applyDb();
 });
+document.getElementById('fChips').addEventListener('click', e => {
+  const chip = e.target.closest('[data-f]');
+  if (!chip) return;
+  dbFilter = chip.getAttribute('data-f');
+  document.querySelectorAll('#fChips .chip').forEach(c => c.classList.toggle('on', c === chip));
+  applyDb();
+});
+(function buildYearChips(){
+  const wrap = document.getElementById('yChips');
+  [...new Set(db.map(d => d.y))].sort((a,b) => b - a).forEach(y => {
+    const c = document.createElement('div');
+    c.className = 'chip'; c.textContent = y; c.setAttribute('data-jump', y);
+    wrap.appendChild(c);
+  });
+})();
+function jumpToYear(y){
+  dbQuery = ''; dbFilter = 'all';
+  document.getElementById('dbSearch').value = '';
+  document.querySelectorAll('#fChips .chip').forEach(c => c.classList.toggle('on', c.getAttribute('data-f') === 'all'));
+  switchView('db');
+  applyDb();
+  setTimeout(() => {
+    const el = document.getElementById('yr-' + y);
+    if (el) el.scrollIntoView({block:'start'});
+  }, 420);
+}
 
 renderTree();
-renderDb(db);
+applyDb();
 </script>
 </body>
 </html>
