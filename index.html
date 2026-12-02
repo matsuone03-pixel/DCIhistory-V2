@@ -86,6 +86,8 @@ footer{border-top:1px solid var(--line);padding:26px 24px;text-align:center;colo
 .hrow.cur{background:rgba(212,175,55,.1);color:var(--gold)}
 .hrow .hr{color:var(--mut);font-size:.78rem;letter-spacing:1px}
 .hrow.cur .hr{color:var(--gold)}
+.brow{display:flex;align-items:center;margin-bottom:10px}
+.cmeta{color:var(--mut);font-size:.8rem;letter-spacing:1.5px;margin:-10px 0 14px}
 @media (max-width:720px){
   .tree::before{left:14px}
   .node .yb{left:14px;transform:none}
@@ -118,6 +120,12 @@ footer{border-top:1px solid var(--line);padding:26px 24px;text-align:center;colo
   <section id="viewDb" style="display:none">
     <div class="bar">
       <input class="search" id="dbSearch" type="text" placeholder="Search History (e.g. 2003, Cavies)...">
+      <div class="brow">
+        <div class="toggle" id="gToggle">
+          <div class="tgl on" data-g="year">By Year</div>
+          <div class="tgl" data-g="corps">By Corps</div>
+        </div>
+      </div>
       <div class="yrow" id="yChips"></div>
       <div class="frow" id="fChips">
         <div class="chip on" data-f="all">All</div>
@@ -131,7 +139,7 @@ footer{border-top:1px solid var(--line);padding:26px 24px;text-align:center;colo
     <div id="dbRoot"></div>
   </section>
 </main>
-<footer>Finals results 2000–2024 &amp; the 2026 champion, fact-checked against DCI official scores, Wikipedia and DCX-derived records (Nov 2026). No World Championship Finals were held in 2020 (cancelled) or 2021 (non-competitive season).</footer>
+<footer>Finals results 2000–2026, fact-checked against DCI official scores, Wikipedia and DCX-derived records (Dec 2026). No World Championship Finals were held in 2020 (cancelled) or 2021 (non-competitive season).</footer>
 
 <div class="overlay" id="overlay">
   <div class="modal" id="modalBox">
@@ -150,6 +158,29 @@ footer{border-top:1px solid var(--line);padding:26px 24px;text-align:center;colo
 <script>
 const db = [
             { y: 2026, r: 1, c: "Bluecoats", s: "Gravity and Grace", sc: "99.100", d: "無敗（18勝0敗）のシーズンで3度目の優勝。99.100は史上5例目の99点台。" },
+            { y: 2026, r: 2, c: "Blue Devils", s: "ZEI", sc: "97.500" },
+            { y: 2026, r: 3, c: "Carolina Crown", s: "The Doors of Perception", sc: "97.038" },
+            { y: 2026, r: 4, c: "Boston Crusaders", s: "Blurred Lines", sc: "95.675" },
+            { y: 2026, r: 5, c: "Santa Clara Vanguard", s: "With Reckless Abandon", sc: "95.025" },
+            { y: 2026, r: 6, c: "Blue Stars", s: "Collection '26: The Galleries", sc: "94.137" },
+            { y: 2026, r: 7, c: "Phantom Regiment", s: "Bloodline", sc: "92.600" },
+            { y: 2026, r: 8, c: "The Cavaliers", s: "The Lost Boys", sc: "92.175" },
+            { y: 2026, r: 9, c: "Colts", s: "American Experiment", sc: "90.125" },
+            { y: 2026, r: 10, c: "Spirit of Atlanta", s: "Golden Summer", sc: "88.588" },
+            { y: 2026, r: 11, c: "Troopers", s: "Into Darkness", sc: "86.950" },
+            { y: 2026, r: 12, c: "Blue Knights", s: "The Sky Between", sc: "86.175" },
+            { y: 2025, r: 1, c: "Boston Crusaders", s: "Boom", sc: "98.425", d: "団体初の優勝。" },
+            { y: 2025, r: 2, c: "Bluecoats", s: "The Observer Effect", sc: "98.250" },
+            { y: 2025, r: 3, c: "Santa Clara Vanguard", s: "The aVANt GUARD", sc: "96.700" },
+            { y: 2025, r: 4, c: "Blue Devils", s: "Variations on a Gathering", sc: "95.788" },
+            { y: 2025, r: 5, c: "Carolina Crown", s: "The Point of No Return", sc: "94.800" },
+            { y: 2025, r: 6, c: "Phantom Regiment", s: "Untitled", sc: "94.300" },
+            { y: 2025, r: 7, c: "Mandarins", s: "If I Must Fall...", sc: "92.825" },
+            { y: 2025, r: 8, c: "Blue Stars", s: "Spectator Sport", sc: "91.175" },
+            { y: 2025, r: 9, c: "The Cavaliers", s: "Shape Shift", sc: "90.800" },
+            { y: 2025, r: 10, c: "Troopers", s: "The Final Sunset", sc: "90.050" },
+            { y: 2025, r: 11, c: "Colts", s: "In Relentless Dreams", sc: "88.050" },
+            { y: 2025, r: 12, c: "Blue Knights", s: "DRiP", sc: "87.450" },
             { y: 2024, r: 1, c: "Bluecoats", s: "Change Is Everything", sc: "98.750", d: "無敗のシーズンで2度目の優勝。" },
             { y: 2024, r: 2, c: "Boston Crusaders", s: "Glitch", sc: "97.413" },
             { y: 2024, r: 3, c: "Blue Devils", s: "The Romantics", sc: "97.075" },
@@ -525,6 +556,8 @@ overlay.addEventListener('click', e => { if (e.target === overlay) closeModal();
 document.addEventListener('click', e => {
   const jump = e.target.closest('[data-jump]');
   if (jump){ jumpToYear(jump.getAttribute('data-jump')); return; }
+  const jumpc = e.target.closest('[data-jumpc]');
+  if (jumpc){ jumpToCorps(jumpc.getAttribute('data-jumpc')); return; }
   const card = e.target.closest('[data-y][data-c]');
   if (!card) return;
   const d = db.find(x => x.y == card.getAttribute('data-y') && x.c === card.getAttribute('data-c'));
@@ -532,6 +565,7 @@ document.addEventListener('click', e => {
 });
 let dbFilter = 'all';
 let dbQuery = '';
+let dbGroup = 'year';
 function passFilter(d){
   if (dbFilter === 'champ') return d.r === 1;
   if (dbFilter === 'top3') return d.r <= 3;
@@ -542,7 +576,8 @@ function passFilter(d){
 function applyDb(){
   const t = dbQuery;
   const list = db.filter(d => passFilter(d) && (d.c.toLowerCase().includes(t) || d.s.toLowerCase().includes(t) || String(d.y).includes(t)));
-  renderDb(list);
+  if (dbGroup === 'corps') renderDbByCorps(list); else renderDb(list);
+  buildChips(list);
   document.getElementById('dbCount').textContent = list.length + ' RESULTS';
   if (!list.length){
     const e = document.createElement('div');
@@ -561,15 +596,81 @@ document.getElementById('fChips').addEventListener('click', e => {
   document.querySelectorAll('#fChips .chip').forEach(c => c.classList.toggle('on', c === chip));
   applyDb();
 });
-(function buildYearChips(){
-  const wrap = document.getElementById('yChips');
-  [...new Set(db.map(d => d.y))].sort((a,b) => b - a).forEach(y => {
-    const c = document.createElement('div');
-    c.className = 'chip'; c.textContent = y; c.setAttribute('data-jump', y);
-    wrap.appendChild(c);
+function corpsSlug(c){ return 'corps-' + c.toLowerCase().replace(/[^a-z0-9]+/g, '-'); }
+function corpsStats(){
+  const stats = {};
+  db.forEach(d => {
+    const s = stats[d.c] = stats[d.c] || {titles:0, apps:0, best:0};
+    s.apps++; if (d.r === 1) s.titles++; s.best = Math.max(s.best, parseFloat(d.sc));
   });
-})();
+  return stats;
+}
+function renderDbByCorps(list){
+  const root = document.getElementById('dbRoot');
+  root.innerHTML = '';
+  const stats = corpsStats();
+  const groups = {};
+  list.forEach(d => { (groups[d.c] = groups[d.c] || []).push(d); });
+  Object.keys(groups).sort((a,b) => stats[b].titles - stats[a].titles || stats[b].apps - stats[a].apps || a.localeCompare(b)).forEach(c => {
+    const h = document.createElement('div');
+    h.className = 'gy'; h.id = corpsSlug(c);
+    h.innerHTML = `<span style="color:${colorOf(c)}">${esc(c)}</span>`;
+    root.appendChild(h);
+    const s = stats[c];
+    const meta = document.createElement('div');
+    meta.className = 'cmeta';
+    meta.textContent = (s.titles ? s.titles + (s.titles === 1 ? ' TITLE' : ' TITLES') + ' · ' : '') + s.apps + ' FINALS · BEST ' + s.best.toFixed(3);
+    root.appendChild(meta);
+    const grid = document.createElement('div');
+    grid.className = 'grid';
+    groups[c].slice().sort((a,b) => b.y - a.y).forEach(d => {
+      const card = document.createElement('div');
+      card.className = 'dcard';
+      card.setAttribute('data-y', d.y); card.setAttribute('data-c', d.c);
+      card.innerHTML = `<div class="dr ${d.r === 1 ? 'gold' : ''}">${d.y} · ${d.r === 1 ? 'CHAMPION' : 'RANK ' + d.r}</div>
+        <div class="ds" style="margin-top:6px">&ldquo;${esc(d.s)}&rdquo;</div>
+        <div class="dp">${d.sc}</div>`;
+      grid.appendChild(card);
+    });
+    root.appendChild(grid);
+  });
+}
+function buildChips(list){
+  const wrap = document.getElementById('yChips');
+  wrap.innerHTML = '';
+  if (dbGroup === 'corps'){
+    const stats = corpsStats();
+    [...new Set(list.map(d => d.c))].sort((a,b) => stats[b].titles - stats[a].titles || stats[b].apps - stats[a].apps || a.localeCompare(b)).forEach(c => {
+      const el = document.createElement('div');
+      el.className = 'chip'; el.textContent = c; el.setAttribute('data-jumpc', corpsSlug(c));
+      wrap.appendChild(el);
+    });
+  } else {
+    [...new Set(list.map(d => d.y))].sort((a,b) => b - a).forEach(y => {
+      const el = document.createElement('div');
+      el.className = 'chip'; el.textContent = y; el.setAttribute('data-jump', y);
+      wrap.appendChild(el);
+    });
+  }
+}
+function setGroup(g){
+  dbGroup = g;
+  document.querySelectorAll('#gToggle .tgl').forEach(x => x.classList.toggle('on', x.getAttribute('data-g') === g));
+}
+document.getElementById('gToggle').addEventListener('click', e => {
+  const t = e.target.closest('[data-g]');
+  if (!t) return;
+  setGroup(t.getAttribute('data-g'));
+  applyDb();
+});
+function jumpToCorps(slug){
+  setTimeout(() => {
+    const el = document.getElementById(slug);
+    if (el) el.scrollIntoView({block:'start'});
+  }, 60);
+}
 function jumpToYear(y){
+  setGroup('year');
   dbQuery = ''; dbFilter = 'all';
   document.getElementById('dbSearch').value = '';
   document.querySelectorAll('#fChips .chip').forEach(c => c.classList.toggle('on', c.getAttribute('data-f') === 'all'));
